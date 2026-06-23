@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Class Cognition — AI Attendance System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#060912;--surf:#0C0F1A;--surf2:#111527;--surf3:#161B2E;
+  --gold:#FFD700;--gold2:#E6A817;--gold3:#FFF0A0;
+  --green:#00E87A;--green2:#00FF88;
+  --red:#FF3355;--red2:#FF6B81;
+  --blue:#4FC3F7;--purple:#A78BFA;
+  --text:#E8ECF8;--muted:#6B7299;--muted2:#9399BB;
+  --border:rgba(255,215,0,0.10);--border2:rgba(255,255,255,0.05);
+  --glow-g:0 0 30px rgba(0,232,122,0.35);
+  --glow-r:0 0 30px rgba(255,51,85,0.35);
+  --glow-gold:0 0 20px rgba(255,215,0,0.25);
+  --r:12px;--r2:8px;
+  --trans:all 0.2s ease;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;overflow-x:hidden;}
+
+/* Grid bg */
+body::before{content:'';position:fixed;inset:0;z-index:0;
+  background-image:linear-gradient(rgba(79,195,247,0.025)1px,transparent 1px),
+    linear-gradient(90deg,rgba(79,195,247,0.025)1px,transparent 1px);
+  background-size:48px 48px;pointer-events:none;}
+
+/* Glow blobs */
+body::after{content:'';position:fixed;inset:0;z-index:0;
+  background:radial-gradient(ellipse 60% 40% at 10% 0%,rgba(255,215,0,0.04) 0%,transparent 60%),
+             radial-gradient(ellipse 50% 50% at 90% 100%,rgba(79,195,247,0.04) 0%,transparent 60%);
+  pointer-events:none;}
+
+/* ── Sidebar ── */
+.sidebar{
+  position:fixed;left:0;top:0;bottom:0;width:240px;z-index:200;
+  background:rgba(8,11,22,0.97);backdrop-filter:blur(20px);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  transition:var(--trans);
+}
+.logo-wrap{padding:24px 20px 20px;border-bottom:1px solid var(--border);}
+.logo-icon{
+  width:44px;height:44px;border-radius:10px;
+  background:linear-gradient(135deg,var(--gold),var(--gold2));
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.4rem;margin-bottom:10px;
+  box-shadow:0 4px 16px rgba(255,215,0,0.3);
+}
+.logo-name{
+  font-family:'Orbitron',monospace;font-size:1rem;font-weight:900;letter-spacing:1.5px;
+  background:linear-gradient(135deg,var(--gold),var(--gold3));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  line-height:1.1;
+}
+.logo-sub{font-size:0.7rem;color:var(--muted);letter-spacing:0.5px;margin-top:3px;}
+
+.nav-section{padding:16px 12px 8px;font-size:0.65rem;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 16px;margin:2px 8px;border-radius:var(--r2);
+  cursor:pointer;font-size:0.85rem;font-weight:500;color:var(--muted2);
+  transition:var(--trans);border:1px solid transparent;
+}
+.nav-item:hover{color:var(--text);background:var(--surf2);}
+.nav-item.active{
+  color:var(--gold);background:rgba(255,215,0,0.08);
+  border-color:rgba(255,215,0,0.15);
+  box-shadow:inset 3px 0 0 var(--gold);
+}
+.nav-item svg{flex-shrink:0;opacity:0.7;}
+.nav-item.active svg{opacity:1;}
+.nav-badge{
+  margin-left:auto;background:var(--gold);color:#060912;
+  font-size:0.65rem;font-weight:700;padding:2px 7px;border-radius:999px;
+}
+
+.sidebar-bottom{
+  margin-top:auto;padding:16px;border-top:1px solid var(--border);
+  font-size:0.75rem;color:var(--muted);text-align:center;line-height:1.6;
+}
+.sidebar-bottom strong{color:var(--gold);display:block;font-family:'Orbitron',monospace;font-size:0.7rem;}
+
+/* ── Main area ── */
+.main-wrap{margin-left:240px;min-height:100vh;position:relative;z-index:1;}
+
+/* ── Topbar ── */
+.topbar{
+  position:sticky;top:0;z-index:100;
+  background:rgba(6,9,18,0.9);backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+  padding:0 28px;height:60px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.topbar-left{display:flex;align-items:center;gap:16px;}
+.page-title{font-family:'Orbitron',monospace;font-size:0.95rem;font-weight:700;letter-spacing:1px;color:var(--text);}
+.breadcrumb{font-size:0.78rem;color:var(--muted);}
+
+.topbar-right{display:flex;align-items:center;gap:12px;}
+.live-pill{
+  display:flex;align-items:center;gap:7px;
+  background:rgba(0,232,122,0.08);border:1px solid rgba(0,232,122,0.2);
+  border-radius:999px;padding:5px 14px;font-size:0.78rem;color:var(--green);font-weight:500;
+}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);
+  animation:pulse 2s infinite;box-shadow:0 0 6px var(--green);}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.5;transform:scale(.8);}}
+
+.stat-chip{
+  display:flex;align-items:center;gap:6px;
+  background:var(--surf2);border:1px solid var(--border2);
+  border-radius:8px;padding:6px 12px;font-size:0.78rem;
+}
+.stat-chip .val{font-weight:700;color:var(--gold);}
+
+/* ── Content ── */
+.content{padding:28px;max-width:1280px;margin:0 auto;}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+
+/* ── Cards ── */
+.card{background:var(--surf);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;}
+.card-hd{
+  padding:14px 20px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.card-title{font-family:'Orbitron',monospace;font-size:0.78rem;font-weight:700;letter-spacing:1px;color:var(--gold);}
+
+/* ── Stat cards (dashboard) ── */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;}
+.stat-card{
+  background:var(--surf);border:1px solid var(--border);border-radius:var(--r);
+  padding:20px 22px;position:relative;overflow:hidden;
+  transition:var(--trans);cursor:default;
+}
+.stat-card:hover{border-color:rgba(255,215,0,0.25);transform:translateY(-2px);}
+.stat-card::before{
+  content:'';position:absolute;top:-30px;right:-30px;
+  width:90px;height:90px;border-radius:50%;
+  background:radial-gradient(circle,var(--glow-color,rgba(255,215,0,0.08)),transparent 70%);
+}
+.stat-card.g::before{--glow-color:rgba(0,232,122,0.1);}
+.stat-card.r::before{--glow-color:rgba(255,51,85,0.1);}
+.stat-card.b::before{--glow-color:rgba(79,195,247,0.1);}
+.stat-lbl{font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;}
+.stat-val{font-family:'Orbitron',monospace;font-size:2rem;font-weight:700;line-height:1;}
+.stat-card .stat-val{color:var(--gold);}
+.stat-card.g .stat-val{color:var(--green);}
+.stat-card.r .stat-val{color:var(--red);}
+.stat-card.b .stat-val{color:var(--blue);}
+.stat-sub{font-size:0.72rem;color:var(--muted);margin-top:6px;}
+
+/* ── Camera section ── */
+.scan-layout{display:grid;grid-template-columns:1fr 360px;gap:20px;align-items:start;}
+.cam-card{background:var(--surf);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;}
+.cam-body{position:relative;background:#000;aspect-ratio:4/3;overflow:hidden;}
+#videoEl{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);}
+#faceCanvas{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1);pointer-events:none;}
+
+/* Scan frame */
+.scan-frame{position:absolute;inset:0;pointer-events:none;}
+.scan-frame .scan-line{
+  position:absolute;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);
+  animation:scanmove 3s ease-in-out infinite;opacity:0;
+}
+.scanning .scan-line{opacity:0.5;}
+@keyframes scanmove{0%{top:8%;}50%{top:92%;}100%{top:8%;}}
+
+.corner{position:absolute;width:20px;height:20px;}
+.corner.tl{top:10px;left:10px;border-top:2px solid var(--gold);border-left:2px solid var(--gold);}
+.corner.tr{top:10px;right:10px;border-top:2px solid var(--gold);border-right:2px solid var(--gold);}
+.corner.bl{bottom:10px;left:10px;border-bottom:2px solid var(--gold);border-left:2px solid var(--gold);}
+.corner.br{bottom:10px;right:10px;border-bottom:2px solid var(--gold);border-right:2px solid var(--gold);}
+
+/* Result overlay */
+.result-ov{
+  position:absolute;bottom:0;left:0;right:0;
+  background:linear-gradient(transparent,rgba(0,0,0,0.88));
+  padding:20px 18px 18px;
+  transform:translateY(110%);transition:transform 0.45s cubic-bezier(.34,1.56,.64,1);
+}
+.result-ov.show{transform:translateY(0);}
+.result-badge{
+  display:inline-flex;align-items:center;gap:7px;
+  border-radius:999px;padding:5px 14px;font-size:0.78rem;font-weight:700;
+  margin-bottom:8px;letter-spacing:0.5px;
+}
+.result-badge.ok{background:rgba(0,232,122,0.15);border:1px solid var(--green);color:var(--green);}
+.result-badge.fail{background:rgba(255,51,85,0.15);border:1px solid var(--red);color:var(--red);}
+.result-sname{font-family:'Orbitron',monospace;font-size:1rem;color:#fff;text-shadow:0 0 10px rgba(255,255,255,.3);}
+.result-detail{font-size:0.78rem;color:#99A;margin-top:4px;}
+
+/* Camera glow states */
+.cam-body.ok{box-shadow:inset 0 0 0 4px var(--green),var(--glow-g);animation:fg .45s ease;}
+.cam-body.fail{box-shadow:inset 0 0 0 4px var(--red),var(--glow-r);animation:fr .45s ease;}
+@keyframes fg{from{box-shadow:inset 0 0 0 8px var(--green),0 0 60px rgba(0,232,122,.7);}to{box-shadow:inset 0 0 0 4px var(--green),var(--glow-g);}}
+@keyframes fr{from{box-shadow:inset 0 0 0 8px var(--red),0 0 60px rgba(255,51,85,.7);}to{box-shadow:inset 0 0 0 4px var(--red),var(--glow-r);}}
+
+/* Cam footer */
+.cam-footer{padding:14px 18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.cam-status-txt{font-size:0.78rem;color:var(--muted);margin-left:auto;}
+
+/* Mode toggle */
+.toggle{display:flex;background:var(--surf2);border:1px solid var(--border);border-radius:var(--r2);overflow:hidden;flex-shrink:0;}
+.toggle button{padding:7px 16px;background:none;border:none;cursor:pointer;color:var(--muted);font-size:0.78rem;font-weight:600;font-family:'Inter',sans-serif;transition:var(--trans);}
+.toggle button.on{background:var(--gold);color:#060912;}
+
+/* ── Buttons ── */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 18px;border-radius:var(--r2);
+  font-family:'Inter',sans-serif;font-size:0.82rem;font-weight:600;cursor:pointer;border:none;
+  transition:var(--trans);white-space:nowrap;}
+.btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#060912;box-shadow:0 4px 14px rgba(255,165,0,.25);}
+.btn-gold:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 20px rgba(255,165,0,.35);}
+.btn-outline{background:transparent;color:var(--gold);border:1px solid rgba(255,215,0,.3);}
+.btn-outline:hover:not(:disabled){background:rgba(255,215,0,.07);}
+.btn-ghost{background:transparent;color:var(--muted2);border:1px solid var(--border2);}
+.btn-ghost:hover:not(:disabled){color:var(--text);background:var(--surf2);}
+.btn-green{background:linear-gradient(135deg,var(--green),#00B85E);color:#060912;}
+.btn-green:hover:not(:disabled){transform:translateY(-1px);}
+.btn-red{background:rgba(255,51,85,.12);color:var(--red);border:1px solid rgba(255,51,85,.25);}
+.btn-red:hover:not(:disabled){background:rgba(255,51,85,.22);}
+.btn:disabled{opacity:.35;cursor:not-allowed!important;transform:none!important;}
+.btn-sm{padding:6px 12px;font-size:0.75rem;}
+.btn-full{width:100%;justify-content:center;padding:13px;}
+
+/* ── Side log panel ── */
+.side-panels{display:flex;flex-direction:column;gap:14px;}
+.log-scroll{max-height:280px;overflow-y:auto;padding:10px;}
+.log-entry{background:var(--surf2);border-radius:6px;padding:8px 12px;border-left:3px solid var(--border);font-size:0.78rem;margin-bottom:6px;animation:slin .3s ease;}
+.log-entry.s{border-left-color:var(--green);}
+.log-entry.e{border-left-color:var(--red);}
+.log-entry.w{border-left-color:var(--gold2);}
+@keyframes slin{from{opacity:0;transform:translateX(12px);}to{opacity:1;transform:translateX(0);}}
+.log-time{color:var(--muted);font-size:0.7rem;font-family:'JetBrains Mono',monospace;}
+
+.today-scroll{max-height:200px;overflow-y:auto;padding:8px 10px;}
+.today-row{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:6px;transition:background .15s;font-size:0.8rem;}
+.today-row:hover{background:var(--surf2);}
+.av{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold2));
+  display:flex;align-items:center;justify-content:center;font-family:'Orbitron',monospace;
+  font-size:0.7rem;font-weight:700;color:#060912;flex-shrink:0;}
+.av-info{flex:1;min-width:0;}
+.av-name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.av-enr{color:var(--muted);font-size:0.7rem;}
+.time-chip{font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--green);
+  background:rgba(0,232,122,.08);padding:3px 7px;border-radius:4px;flex-shrink:0;}
+
+/* ── Weekly bar chart ── */
+.week-chart{padding:16px 20px 12px;}
+.bars{display:flex;gap:8px;align-items:flex-end;height:80px;}
+.bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;}
+.bar-col{width:100%;border-radius:4px 4px 0 0;
+  background:linear-gradient(to top,var(--gold2),var(--gold));
+  min-height:4px;transition:height .5s cubic-bezier(.34,1.56,.64,1);
+  position:relative;overflow:hidden;}
+.bar-col::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.15),transparent);}
+.bar-lbl{font-size:0.63rem;color:var(--muted);text-align:center;}
+.bar-val{font-size:0.65rem;color:var(--gold);font-family:'JetBrains Mono',monospace;}
+
+/* ── Register tab ── */
+.reg-layout{display:grid;grid-template-columns:420px 1fr;gap:20px;align-items:start;}
+.form-card{background:var(--surf);border:1px solid var(--border);border-radius:var(--r);padding:22px;}
+.fg{margin-bottom:14px;}
+.fg label{display:block;font-size:0.72rem;font-weight:600;letter-spacing:.5px;
+  color:var(--muted);text-transform:uppercase;margin-bottom:5px;}
+.fg input,.fg select{width:100%;background:var(--surf2);border:1px solid var(--border2);
+  border-radius:var(--r2);padding:9px 13px;color:var(--text);
+  font-family:'Inter',sans-serif;font-size:0.85rem;outline:none;transition:var(--trans);}
+.fg input:focus,.fg select:focus{border-color:var(--gold);box-shadow:0 0 0 2px rgba(255,215,0,.1);}
+.fg select option{background:var(--surf2);}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+/* Capture grid */
+.cap-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:12px 0;}
+.cap-slot{aspect-ratio:1;border-radius:6px;background:var(--surf2);
+  border:2px dashed rgba(255,215,0,.15);overflow:hidden;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--muted);font-size:0.68rem;font-weight:600;transition:var(--trans);}
+.cap-slot.filled{border:2px solid var(--green);border-style:solid;}
+.cap-slot img{width:100%;height:100%;object-fit:cover;}
+
+.pbar{height:4px;border-radius:2px;background:var(--surf2);overflow:hidden;margin:6px 0;}
+.pfill{height:100%;background:linear-gradient(90deg,var(--gold),var(--green));transition:width .3s ease;border-radius:2px;}
+
+#regVideoWrapper{position:relative;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:4/3;}
+#regVideo{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);}
+#regCanvas{display:none;}
+
+.reg-result{display:none;margin-top:12px;padding:12px 14px;border-radius:8px;font-size:0.82rem;}
+.reg-result.ok{background:rgba(0,232,122,.07);border:1px solid rgba(0,232,122,.25);color:var(--green);}
+.reg-result.err{background:rgba(255,51,85,.07);border:1px solid rgba(255,51,85,.25);color:var(--red);}
+
+/* ── Table ── */
+.tbl-card{background:var(--surf);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;}
+.tbl-ctrl{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.search-wrap{position:relative;flex:1;max-width:280px;}
+.search-wrap svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);opacity:.4;}
+.search-wrap input{padding-left:34px;}
+table{width:100%;border-collapse:collapse;font-size:0.82rem;}
+thead tr{background:var(--surf2);border-bottom:1px solid var(--border);}
+th{padding:11px 16px;text-align:left;font-size:0.7rem;font-weight:700;
+  color:var(--gold);letter-spacing:.5px;text-transform:uppercase;}
+td{padding:11px 16px;border-bottom:1px solid rgba(255,215,0,.04);}
+tr:hover td{background:rgba(255,255,255,.02);}
+tr:last-child td{border-bottom:none;}
+
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:0.72rem;font-weight:600;}
+.badge-gold{background:rgba(255,215,0,.1);color:var(--gold);}
+.badge-blue{background:rgba(79,195,247,.1);color:var(--blue);}
+.badge-green{background:rgba(0,232,122,.1);color:var(--green);}
+.badge-purple{background:rgba(167,139,250,.1);color:var(--purple);}
+.badge-muted{background:var(--surf2);color:var(--muted);}
+
+/* ── Attendance tab ── */
+.att-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px;}
+.date-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.date-row input[type=date]{width:auto;padding:7px 12px;background:var(--surf2);border:1px solid var(--border);border-radius:var(--r2);color:var(--text);font-family:'Inter',sans-serif;font-size:0.82rem;outline:none;}
+.date-row select{width:auto;min-width:120px;}
+
+/* ── Settings tab ── */
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.settings-section{background:var(--surf);border:1px solid var(--border);border-radius:var(--r);padding:22px;}
+.settings-section h3{font-family:'Orbitron',monospace;font-size:0.75rem;letter-spacing:1px;color:var(--gold);margin-bottom:16px;}
+
+/* ── Toast ── */
+#toast{position:fixed;bottom:24px;right:24px;z-index:9999;
+  display:flex;align-items:center;gap:10px;
+  padding:12px 18px;border-radius:10px;font-size:0.83rem;font-weight:500;
+  box-shadow:0 8px 32px rgba(0,0,0,.5);max-width:320px;
+  transform:translateX(120%);transition:transform .4s cubic-bezier(.34,1.56,.64,1);}
+#toast.show{transform:translateX(0);}
+#toast.s{background:#0A1F13;border:1px solid var(--green);color:var(--green);}
+#toast.e{background:#1F0A10;border:1px solid var(--red);color:var(--red);}
+#toast.i{background:#1A1600;border:1px solid var(--gold);color:var(--gold);}
+
+/* ── Spinner ── */
+.spin{width:18px;height:18px;border:2px solid rgba(255,215,0,.2);border-top-color:var(--gold);
+  border-radius:50%;animation:sp .8s linear infinite;flex-shrink:0;}
+@keyframes sp{to{transform:rotate(360deg);}}
+
+/* empty */
+.empty{text-align:center;padding:48px 20px;color:var(--muted);}
+.empty .ico{font-size:2.5rem;margin-bottom:10px;opacity:.5;}
+
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:rgba(255,215,0,.15);border-radius:2px;}
+
+/* guide steps */
+.guide-step{display:flex;gap:12px;align-items:flex-start;padding:8px 0;}
+.step-num{width:24px;height:24px;border-radius:50%;background:rgba(255,215,0,.1);border:1px solid rgba(255,215,0,.25);
+  display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:700;color:var(--gold);flex-shrink:0;}
+.step-txt{font-size:0.82rem;color:var(--muted2);line-height:1.5;}
+
+/* sys status rows */
+.sys-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border2);font-size:0.82rem;}
+.sys-row:last-child{border-bottom:none;}
+.sys-key{color:var(--muted);}
+
+@media(max-width:960px){
+  .sidebar{width:200px;}.main-wrap{margin-left:200px;}
+  .scan-layout,.reg-layout,.stats-grid{grid-template-columns:1fr;}
+  .settings-grid{grid-template-columns:1fr;}
+}
+@media(max-width:700px){
+  .sidebar{transform:translateX(-100%);width:240px;}
+  .sidebar.open{transform:translateX(0);}
+  .main-wrap{margin-left:0;}
+  .content{padding:16px;}
+  .stats-grid{grid-template-columns:1fr 1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════ SIDEBAR ══════════════ -->
+<nav class="sidebar" id="sidebar">
+  <div class="logo-wrap">
+    <div class="logo-icon">🎓</div>
+    <div class="logo-name">CLASS<br>COGNITION</div>
+    <div class="logo-sub">AI Attendance System</div>
+    <div class="bml">BML University</div>
+  </div>
+  
+
+  <div class="nav-section">Main</div>
+  <div class="nav-item active" id="nav-dashboard" onclick="switchTab('dashboard')">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+    Dashboard
+  </div>
+  <div class="nav-item" id="nav-scan" onclick="switchTab('scan')">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 7V1h-6M1 7V1h6M23 17v6h-6M1 17v6h6"/><circle cx="12" cy="12" r="3"/></svg>
+    Mark Attendance
+  </div>
+  <div class="nav-item" id="nav-attendance" onclick="switchTab('attendance')">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M9 16l2 2 4-4"/></svg>
+    Attendance Records
+  </div>
+
+  <div class="nav-section">Students</div>
+  <div class="nav-item" id="nav-register" onclick="switchTab('register')">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 10-16 0"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+    Register Student
+    <span class="nav-badge" id="regBadgeCount">+</span>
+  </div>
+  <div class="nav-item" id="nav-students" onclick="switchTab('students')">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+    All Students
+  </div>
+
+  <div class="nav-section">System</div>
+  <div class="nav-item" id="nav-settings" onclick="switchTab('settings')">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+    Settings
+  </div>
+
+  <div class="sidebar-bottom">
+    <strong>CLASS COGNITION</strong>
+    University Serving Project<br/>
+    <span id="uniNameSide">—</span>
+  </div>
+</nav>
+
+<!-- ══════════════ MAIN ══════════════ -->
+<div class="main-wrap">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div>
+        <div class="page-title" id="pageTitle">Dashboard</div>
+        <div class="breadcrumb" id="pageCrumb">Overview &amp; Statistics</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="live-pill"><div class="live-dot"></div>System Online</div>
+      <div class="stat-chip">Present Today: <span class="val" id="hdrPresent">—</span></div>
+      <div class="stat-chip">Total: <span class="val" id="hdrTotal">—</span></div>
+    </div>
+  </div>
+
+  <div class="content">
+
+  <!-- ══════════════════ DASHBOARD ══════════════════ -->
+  <div class="tab-panel active" id="panel-dashboard">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-lbl">Total Students</div>
+        <div class="stat-val" id="dTotal">—</div>
+        <div class="stat-sub">Registered in system</div>
+      </div>
+      <div class="stat-card g">
+        <div class="stat-lbl">Present Today</div>
+        <div class="stat-val" id="dPresent">—</div>
+        <div class="stat-sub" id="dDate">—</div>
+      </div>
+      <div class="stat-card r">
+        <div class="stat-lbl">Absent Today</div>
+        <div class="stat-val" id="dAbsent">—</div>
+        <div class="stat-sub">Not yet marked</div>
+      </div>
+      <div class="stat-card b">
+        <div class="stat-lbl">Attendance %</div>
+        <div class="stat-val" id="dPct">—</div>
+        <div class="stat-sub">Today's rate</div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 320px;gap:16px;align-items:start;">
+      <!-- Weekly chart -->
+      <div class="card">
+        <div class="card-hd">
+          <span class="card-title">📊 7-Day Attendance Overview</span>
+          <span style="font-size:0.75rem;color:var(--muted)">Last 7 days</span>
+        </div>
+        <div class="week-chart">
+          <div class="bars" id="weekBars"></div>
+          <div style="display:flex;gap:8px;margin-top:6px;" id="weekLabels"></div>
+        </div>
+      </div>
+
+      <!-- Quick actions -->
+      <div class="card">
+        <div class="card-hd"><span class="card-title">⚡ Quick Actions</span></div>
+        <div style="padding:14px;display:flex;flex-direction:column;gap:10px;">
+          <button class="btn btn-gold btn-full" onclick="switchTab('scan')">🎥 Start Attendance Scan</button>
+          <button class="btn btn-outline btn-full" onclick="switchTab('register')">👤 Register New Student</button>
+          <button class="btn btn-ghost btn-full" onclick="exportToday()">📥 Export Today's Report</button>
+          <button class="btn btn-ghost btn-full" onclick="switchTab('attendance')">📋 View All Records</button>
+        </div>
+        <div style="padding:0 14px 14px;">
+          <div class="sys-row">
+            <span class="sys-key">AI Model</span>
+            <span id="qModelStatus" style="color:var(--muted)">—</span>
+          </div>
+          <div class="sys-row">
+            <span class="sys-key">Students Trained</span>
+            <span id="qTrained" style="color:var(--gold)">—</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Today's list -->
+    <div class="card" style="margin-top:16px;">
+      <div class="card-hd">
+        <span class="card-title">✅ Today's Attendance Log</span>
+        <button class="btn btn-ghost btn-sm" onclick="loadTodayList()">🔄 Refresh</button>
+      </div>
+      <div id="dashTodayWrap">
+        <div class="empty"><div class="ico">📋</div><p>Loading…</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ SCAN ══════════════════ -->
+  <div class="tab-panel" id="panel-scan">
+    <div class="scan-layout">
+
+      <div class="cam-card">
+        <div class="card-hd">
+          <span class="card-title">🎥 Live Face Recognition Feed</span>
+          <div class="toggle">
+            <button class="on" id="mAuto" onclick="setMode('auto')">Auto</button>
+            <button id="mManual" onclick="setMode('manual')">Manual</button>
+          </div>
+        </div>
+
+        <div class="cam-body" id="camBody">
+          <video id="videoEl" autoplay playsinline muted></video>
+          <canvas id="faceCanvas"></canvas>
+          <div class="scan-frame" id="scanFrame">
+            <div class="scan-line"></div>
+            <div class="corner tl"></div><div class="corner tr"></div>
+            <div class="corner bl"></div><div class="corner br"></div>
+          </div>
+          <div class="result-ov" id="resultOv">
+            <div class="result-badge" id="resBadge"></div>
+            <div class="result-sname" id="resName"></div>
+            <div class="result-detail" id="resDet"></div>
+          </div>
+        </div>
+
+        <div class="cam-footer">
+          <button class="btn btn-gold" id="btnStart" onclick="startCam()">▶ Start Camera</button>
+          <button class="btn btn-red" id="btnStop" onclick="stopCam()" style="display:none">⏹ Stop</button>
+          <button class="btn btn-outline" id="btnCapture" onclick="captureNow()" style="display:none">📸 Capture</button>
+          <span class="cam-status-txt" id="camStatusTxt"></span>
+        </div>
+      </div>
+
+      <!-- Side panels -->
+      <div class="side-panels">
+        <div class="card">
+          <div class="card-hd">
+            <span class="card-title">📋 Activity Log</span>
+            <button class="btn btn-ghost btn-sm" onclick="clearLog()">Clear</button>
+          </div>
+          <div class="log-scroll" id="scanLog">
+            <div class="log-entry"><div class="log-time">System</div><div>Class Cognition ready. Start the camera to begin.</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd">
+            <span class="card-title">✅ Marked Today</span>
+            <span id="todayCountBadge" style="font-size:0.75rem;color:var(--muted)">0</span>
+          </div>
+          <div class="today-scroll" id="todayList">
+            <div class="empty" style="padding:20px 0"><div class="ico" style="font-size:1.8rem">🎯</div><p style="font-size:0.78rem">None yet</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ REGISTER ══════════════════ -->
+  <div class="tab-panel" id="panel-register">
+    <div class="reg-layout">
+
+      <div class="form-card">
+        <div style="font-family:'Orbitron',monospace;font-size:0.85rem;letter-spacing:1px;color:var(--gold);margin-bottom:18px;display:flex;align-items:center;gap:8px;">
+          👤 STUDENT REGISTRATION
+        </div>
+
+        <div class="fg"><label>Enrollment Number *</label>
+          <input type="text" id="rEnroll" placeholder="e.g. 2021CS001" oninput="this.value=this.value.toUpperCase()"/></div>
+        <div class="fg"><label>Full Name *</label>
+          <input type="text" id="rName" placeholder="Student's full name"/></div>
+
+        <div class="row2">
+          <div class="fg"><label>Branch</label>
+            <select id="rBranch"><option value="">Select</option><option>CSE</option><option>IT</option><option>ECE</option><option>EEE</option><option>ME</option><option>CE</option><option>MBA</option><option>MCA</option><option>BCA</option><option>BSC CS</option></select></div>
+          <div class="fg"><label>Semester</label>
+            <select id="rSem"><option value="">Select</option><option>1st</option><option>2nd</option><option>3rd</option><option>4th</option><option>5th</option><option>6th</option><option>7th</option><option>8th</option></select></div>
+        </div>
+        <div class="row2">
+          <div class="fg"><label>Section</label>
+            <input type="text" id="rSection" placeholder="e.g. A, B"/></div>
+          <div class="fg"><label>Subject</label>
+            <input type="text" id="rSubject" placeholder="e.g. DBMS"/></div>
+        </div>
+
+        <div class="fg">
+          <label>Face Samples — min 5 required</label>
+          <div class="cap-grid" id="capGrid"></div>
+          <div class="pbar"><div class="pfill" id="pFill" style="width:0%"></div></div>
+          <div style="font-size:0.72rem;color:var(--muted)" id="capCountLbl">0 / 10 captured</div>
+        </div>
+
+        <div id="regVideoWrapper">
+          <video id="regVideo" autoplay playsinline muted></video>
+        </div>
+        <canvas id="regCanvas"></canvas>
+
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+          <button class="btn btn-outline" id="btnRegCam" onclick="startRegCam()">📷 Start Camera</button>
+          <button class="btn btn-gold" id="btnCapFace" onclick="doCapture()" disabled>📸 Capture</button>
+          <button class="btn btn-red btn-sm" onclick="clearCaptures()">🗑 Clear</button>
+        </div>
+
+        <button class="btn btn-green btn-full" style="margin-top:14px;" id="btnReg" onclick="submitReg()">
+          ✅ Register &amp; Train Model
+        </button>
+
+        <div class="reg-result" id="regResult"></div>
+      </div>
+
+      <!-- Right side -->
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="card">
+          <div class="card-hd"><span class="card-title">💡 How to Register</span></div>
+          <div style="padding:14px 18px;">
+            <div class="guide-step"><div class="step-num">1</div><div class="step-txt">Fill in the student's enrollment number, name, branch and semester.</div></div>
+            <div class="guide-step"><div class="step-num">2</div><div class="step-txt">Start the camera and ensure the student's face is clearly visible.</div></div>
+            <div class="guide-step"><div class="step-num">3</div><div class="step-txt">Capture 5–10 photos — mix straight-on, slight left, and slight right angles.</div></div>
+            <div class="guide-step"><div class="step-num">4</div><div class="step-txt">Good lighting is critical. Avoid back-light, sunglasses, or masks.</div></div>
+            <div class="guide-step"><div class="step-num">5</div><div class="step-txt">Click "Register" — the AI model will retrain automatically after each new registration.</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd"><span class="card-title">🤖 System Status</span></div>
+          <div style="padding:14px 18px;">
+            <div class="sys-row"><span class="sys-key">AI Model</span><span id="sModelSt" style="color:var(--muted)">Checking…</span></div>
+            <div class="sys-row"><span class="sys-key">Students Trained</span><span id="sTrained" style="color:var(--gold)">—</span></div>
+            <div class="sys-row"><span class="sys-key">Total Registered</span><span id="sTotal">—</span></div>
+            <div class="sys-row"><span class="sys-key">Confidence Threshold</span><span id="sThreshold" style="color:var(--blue)">—</span></div>
+          </div>
+          <div style="padding:0 14px 14px;">
+            <button class="btn btn-ghost btn-full" onclick="retrain()">🔄 Force Retrain Model</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ STUDENTS ══════════════════ -->
+  <div class="tab-panel" id="panel-students">
+    <div class="tbl-card">
+      <div class="tbl-ctrl">
+        <div class="search-wrap">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input type="text" id="stuSearch" placeholder="Search name or enrollment…" oninput="filterStudents()" style="width:100%;"/>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="loadStudents()">🔄 Refresh</button>
+        <button class="btn btn-gold btn-sm" onclick="switchTab('register')">+ Register New</button>
+        <span id="stuCount" style="font-size:0.75rem;color:var(--muted);margin-left:auto;"></span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr>
+            <th>#</th><th>Enrollment</th><th>Name</th><th>Branch</th>
+            <th>Semester</th><th>Section</th><th>Subject</th><th>Registered</th><th>Action</th>
+          </tr></thead>
+          <tbody id="stuBody">
+            <tr><td colspan="9" style="text-align:center;padding:40px;color:var(--muted)">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ ATTENDANCE ══════════════════ -->
+  <div class="tab-panel" id="panel-attendance">
+    <div class="att-header">
+      <div>
+        <div style="font-family:'Orbitron',monospace;font-size:0.9rem;color:var(--gold);letter-spacing:1px;">ATTENDANCE RECORDS</div>
+        <div style="font-size:0.75rem;color:var(--muted);margin-top:3px;" id="attSubInfo"></div>
+      </div>
+      <div class="date-row">
+        <input type="date" id="attDate" onchange="loadAttendance()"/>
+        <select id="attSection" onchange="loadAttendance()" style="width:110px;"><option value="">All Sections</option></select>
+        <button class="btn btn-gold" onclick="exportAtt()">📥 Export Day</button>
+        <button class="btn btn-outline" onclick="showRangeModal()">📅 Export Range</button>
+      </div>
+    </div>
+
+    <!-- Range modal -->
+    <div id="rangeModal" style="display:none;position:fixed;inset:0;z-index:500;background:rgba(0,0,0,0.75);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;">
+      <div style="background:var(--surf);border:1px solid var(--border);border-radius:var(--r);padding:28px;min-width:360px;max-width:420px;">
+        <div style="font-family:'Orbitron',monospace;font-size:0.85rem;color:var(--gold);margin-bottom:20px;letter-spacing:1px;">📅 EXPORT DATE RANGE</div>
+        <div class="fg"><label>From Date</label><input type="date" id="rangeFrom"/></div>
+        <div class="fg"><label>To Date</label><input type="date" id="rangeTo"/></div>
+        <div style="display:flex;gap:10px;margin-top:8px;">
+          <button class="btn btn-gold" style="flex:1;justify-content:center;" onclick="doRangeExport()">📥 Download Excel</button>
+          <button class="btn btn-ghost" onclick="hideRangeModal()">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);">
+      <div class="stat-card"><div class="stat-lbl">Total Students</div><div class="stat-val" id="aTotal">—</div></div>
+      <div class="stat-card g"><div class="stat-lbl">Present</div><div class="stat-val" id="aPresent">—</div></div>
+      <div class="stat-card r"><div class="stat-lbl">Absent</div><div class="stat-val" id="aAbsent">—</div></div>
+    </div>
+
+    <div class="tbl-card">
+      <div class="tbl-ctrl">
+        <span style="font-size:0.78rem;color:var(--muted)" id="attDateLbl"></span>
+        <span id="attCount" style="font-size:0.75rem;color:var(--muted);margin-left:auto;"></span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr>
+            <th>#</th><th>Enrollment</th><th>Name</th><th>Branch</th>
+            <th>Semester</th><th>Section</th><th>Subject</th><th>Date</th><th>Time In</th><th>Status</th>
+          </tr></thead>
+          <tbody id="attBody">
+            <tr><td colspan="10" style="text-align:center;padding:40px;color:var(--muted)">Select a date above.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ SETTINGS ══════════════════ -->
+  <div class="tab-panel" id="panel-settings">
+    <div class="settings-grid">
+      <div class="settings-section">
+        <h3>🏛️ INSTITUTION INFO</h3>
+        <div class="fg"><label>University / College Name</label>
+          <input type="text" id="cfgUni" placeholder="e.g. Amity University Noida"/></div>
+        <div class="fg"><label>Department</label>
+          <input type="text" id="cfgDept" placeholder="e.g. Dept. of Computer Science"/></div>
+        <div class="fg"><label>Academic Session</label>
+          <input type="text" id="cfgSession" placeholder="e.g. 2024-25"/></div>
+        <button class="btn btn-gold" onclick="saveSettings()">💾 Save Settings</button>
+      </div>
+
+      <div class="settings-section">
+        <h3>🤖 RECOGNITION SETTINGS</h3>
+        <div class="fg">
+          <label>Confidence Threshold (lower = stricter)</label>
+          <input type="number" id="cfgThreshold" min="40" max="90" step="1" placeholder="Default: 68"/>
+          <div style="font-size:0.72rem;color:var(--muted);margin-top:4px;">
+            Lower value → stricter matching → fewer false positives. Recommended: 55–70.
+          </div>
+        </div>
+        <button class="btn btn-outline" onclick="saveSettings()">💾 Save</button>
+        <div style="margin-top:16px;">
+          <div class="sys-row"><span class="sys-key">Current Threshold</span><span id="stThreshold" style="color:var(--blue)">—</span></div>
+          <div class="sys-row"><span class="sys-key">Model File</span><span id="stModel" style="color:var(--muted)">—</span></div>
+          <div class="sys-row"><span class="sys-key">Students Trained</span><span id="stTrained" style="color:var(--gold)">—</span></div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h3>🔧 MODEL MANAGEMENT</h3>
+        <p style="font-size:0.8rem;color:var(--muted);margin-bottom:14px;line-height:1.6;">
+          The AI model is retrained automatically after each student registration. Use the button below if you need to force a rebuild — for example after manually adding face images.
+        </p>
+        <button class="btn btn-gold btn-full" onclick="retrain()" style="margin-bottom:10px;">🔄 Retrain AI Model Now</button>
+        <div class="reg-result" id="retrainMsg" style="display:none;margin-top:8px;"></div>
+      </div>
+
+      <div class="settings-section">
+        <h3>ℹ️ ABOUT CLASS COGNITION</h3>
+        <p style="font-size:0.8rem;color:var(--muted);line-height:1.7;">
+          <strong style="color:var(--text)">Class Cognition</strong> is an AI-powered facial recognition attendance system designed for college and university classrooms.<br/><br/>
+          Built with <strong style="color:var(--gold)">OpenCV LBPH</strong> face recognition, <strong style="color:var(--gold)">Flask</strong> backend, <strong style="color:var(--gold)">SQLite</strong> database, and a modern dark-gold UI.<br/><br/>
+          <strong style="color:var(--text)">University Serving Project</strong><br/>
+          <span style="color:var(--blue)">Stack: Python · Flask · OpenCV · SQLite · HTML/CSS/JS</span>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  </div><!-- /content -->
+</div><!-- /main-wrap -->
+
+<div id="toast"></div>
+
+<!-- ══════════════════════════════ JS ══════════════════════════════ -->
+<script>
+// ── Tab routing ────────────────────────────────────────────────────
+const titles = {
+  dashboard:  ['Dashboard',         'Overview & Statistics'],
+  scan:       ['Mark Attendance',   'Live Face Recognition'],
+  register:   ['Register Student',  'Add New Student & Train Model'],
+  students:   ['All Students',      'View & Manage Registered Students'],
+  attendance: ['Attendance Records','View, Filter & Export Attendance'],
+  settings:   ['Settings',          'Configure Institution & AI Parameters'],
+};
+function switchTab(name){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  document.getElementById('nav-'+name).classList.add('active');
+  const [t,c]=titles[name]||['',''];
+  document.getElementById('pageTitle').textContent=t;
+  document.getElementById('pageCrumb').textContent=c;
+  if(name==='students')   loadStudents();
+  if(name==='attendance') { initAttDate(); loadAttendance(); }
+  if(name==='dashboard')  { loadDash(); loadTodayList(); }
+  if(name==='register')   checkHealth();
+  if(name==='settings')   loadSettings();
+}
+
+// ── Toast ──────────────────────────────────────────────────────────
+function toast(msg,type='i'){
+  const t=document.getElementById('toast');
+  t.className=`${type} show`; t.textContent=msg;
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),3500);
+}
+
+// ── Log ───────────────────────────────────────────────────────────
+function addLog(msg,cls=''){
+  const log=document.getElementById('scanLog');
+  const e=document.createElement('div'); e.className='log-entry '+cls;
+  e.innerHTML=`<div class="log-time">${new Date().toLocaleTimeString()}</div><div>${msg}</div>`;
+  log.insertBefore(e,log.firstChild);
+  while(log.children.length>40)log.removeChild(log.lastChild);
+}
+function clearLog(){ document.getElementById('scanLog').innerHTML=''; }
+
+// ── Stats / Header ─────────────────────────────────────────────────
+async function refreshHeader(){
+  try{
+    const d=await(await fetch('/api/attendance/stats')).json();
+    document.getElementById('hdrPresent').textContent=d.present_today;
+    document.getElementById('hdrTotal').textContent=d.total_students;
+  }catch{}
+}
+refreshHeader(); setInterval(refreshHeader,15000);
+
+// ══════════════════════════════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════════════════════════════
+async function loadDash(){
+  try{
+    const d=await(await fetch('/api/attendance/stats')).json();
+    document.getElementById('dTotal').textContent=d.total_students;
+    document.getElementById('dPresent').textContent=d.present_today;
+    document.getElementById('dAbsent').textContent=d.absent_today;
+    document.getElementById('dPct').textContent=d.attendance_pct+'%';
+    document.getElementById('dDate').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'});
+
+    // Weekly bars
+    const bars=document.getElementById('weekBars');
+    const lbls=document.getElementById('weekLabels');
+    bars.innerHTML=''; lbls.innerHTML='';
+    const max=Math.max(...d.weekly.map(w=>w.present),1);
+    d.weekly.forEach(w=>{
+      const pct=Math.round((w.present/max)*100);
+      const day=new Date(w.date+'T00:00:00').toLocaleDateString('en-IN',{weekday:'short'});
+      bars.innerHTML+=`<div class="bar-wrap">
+        <div class="bar-val">${w.present}</div>
+        <div class="bar-col" style="height:${Math.max(pct,5)}%"></div>
+        <div class="bar-lbl">${day}</div>
+      </div>`;
+    });
+
+    // health
+    const h=await(await fetch('/api/health')).json();
+    document.getElementById('qModelStatus').textContent=h.model_loaded?'🟢 Loaded':'🔴 Not trained';
+    document.getElementById('qModelStatus').style.color=h.model_loaded?'var(--green)':'var(--red)';
+    document.getElementById('qTrained').textContent=h.students_trained;
+  }catch(e){console.error(e);}
+}
+
+async function loadTodayList(){
+  const today=new Date().toISOString().split('T')[0];
+  try{
+    const rows=await(await fetch(`/api/attendance?date=${today}`)).json();
+    const el=document.getElementById('dashTodayWrap');
+    if(!rows.length){el.innerHTML='<div class="empty"><div class="ico">📋</div><p>No attendance marked for today yet.</p></div>';return;}
+    el.innerHTML=`<div style="overflow-x:auto"><table>
+      <thead><tr><th>#</th><th>Enrollment</th><th>Name</th><th>Branch</th><th>Section</th><th>Time In</th></tr></thead>
+      <tbody>${rows.map((r,i)=>`<tr>
+        <td style="color:var(--muted)">${i+1}</td>
+        <td><span class="badge badge-gold">${r.enrollment_no}</span></td>
+        <td style="font-weight:600">${r.name}</td>
+        <td><span class="badge badge-blue">${r.branch||'—'}</span></td>
+        <td><span class="badge badge-purple">${r.section||'—'}</span></td>
+        <td style="font-family:'JetBrains Mono',monospace;color:var(--green)">${r.time}</td>
+      </tr>`).join('')}
+      </tbody></table></div>`;
+  }catch{}
+}
+function exportToday(){
+  const d=new Date().toISOString().split('T')[0];
+  window.open(`/api/attendance/export?date=${d}`,'_blank');
+}
+
+// ══════════════════════════════════════════════════════════════════
+// SCAN
+// ══════════════════════════════════════════════════════════════════
+let scanStream=null, scanInterval=null, scanMode='auto';
+const vidEl=()=>document.getElementById('videoEl');
+const fcvs=()=>document.getElementById('faceCanvas');
+let lastMatchMs=0; const COOLDOWN=3500;
+
+function setMode(m){
+  scanMode=m;
+  document.getElementById('mAuto').classList.toggle('on',m==='auto');
+  document.getElementById('mManual').classList.toggle('on',m==='manual');
+  const showCap=m==='manual'&&scanStream;
+  document.getElementById('btnCapture').style.display=showCap?'inline-flex':'none';
+}
+
+async function startCam(){
+  try{
+    scanStream=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'}});
+    const v=vidEl(); v.srcObject=scanStream; await v.play();
+    document.getElementById('btnStart').style.display='none';
+    document.getElementById('btnStop').style.display='inline-flex';
+    if(scanMode==='manual')document.getElementById('btnCapture').style.display='inline-flex';
+    document.getElementById('camStatusTxt').textContent='🟢 Camera active';
+    document.getElementById('scanFrame').classList.add('scanning');
+    v.addEventListener('loadedmetadata',()=>{const c=fcvs();c.width=v.videoWidth;c.height=v.videoHeight;});
+    if(scanMode==='auto') scanInterval=setInterval(captureNow,2200);
+    addLog('Camera started — scanning for faces…');
+  }catch(e){toast('Camera error: '+e.message,'e');addLog('Camera error: '+e.message,'e');}
+}
+
+function stopCam(){
+  if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null;}
+  if(scanInterval){clearInterval(scanInterval);scanInterval=null;}
+  const v=vidEl(); v.srcObject=null;
+  ['btnStart','btnStop','btnCapture'].forEach((id,i)=>document.getElementById(id).style.display=i===0?'inline-flex':'none');
+  document.getElementById('camStatusTxt').textContent='';
+  document.getElementById('scanFrame').classList.remove('scanning');
+  document.getElementById('camBody').className='cam-body';
+  document.getElementById('resultOv').className='result-ov';
+  const c=fcvs(); c.getContext('2d').clearRect(0,0,c.width,c.height);
+  addLog('Camera stopped.');
+}
+
+function frameB64(){
+  const v=vidEl(); if(!v.videoWidth)return null;
+  const c=document.createElement('canvas');
+  c.width=v.videoWidth;c.height=v.videoHeight;
+  c.getContext('2d').drawImage(v,0,0);
+  return c.toDataURL('image/jpeg',0.82);
+}
+
+async function captureNow(){
+  if(!scanStream||!vidEl().videoWidth)return;
+  if(Date.now()-lastMatchMs<COOLDOWN)return;
+  const b64=frameB64(); if(!b64)return;
+  try{
+    const r=await fetch('/api/recognize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:b64})});
+    handleRecognition(await r.json());
+  }catch(e){console.error(e);}
+}
+
+function handleRecognition(d){
+  const body=document.getElementById('camBody');
+  const ov=document.getElementById('resultOv');
+  const c=fcvs(); const ctx=c.getContext('2d');
+  ctx.clearRect(0,0,c.width,c.height);
+
+  if(!d.face_detected){body.className='cam-body';ov.className='result-ov';return;}
+
+  if(d.bbox){
+    const[x,y,w,h]=d.bbox;
+    const mx=c.width-x-w; // mirror
+    ctx.strokeStyle=d.matched?'#00E87A':'#FF3355';
+    ctx.lineWidth=3;ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=14;
+    ctx.strokeRect(mx,y,w,h);ctx.shadowBlur=0;
+    // Label
+    ctx.fillStyle=d.matched?'rgba(0,232,122,0.85)':'rgba(255,51,85,0.85)';
+    ctx.fillRect(mx,y-22,w,22);
+    ctx.fillStyle='#fff';ctx.font='bold 12px Inter';ctx.textAlign='left';
+    ctx.fillText(d.matched?(d.student?.name||'Match'):'Unknown',mx+6,y-6);
+  }
+
+  if(d.matched){
+    lastMatchMs=Date.now();
+    body.className='cam-body ok';
+    document.getElementById('resBadge').className='result-badge ok';
+    document.getElementById('resBadge').textContent='✅ RECOGNIZED';
+    document.getElementById('resName').textContent=d.student.name;
+    document.getElementById('resDet').textContent=
+      `${d.student.enrollment_no}  ·  ${d.student.branch||''}  ${d.student.semester||''}  ${d.student.section?'· Sec '+d.student.section:''}  ·  ${d.already_marked?'Already marked today':'Marked at '+d.time}`;
+    ov.className='result-ov show';
+    if(!d.already_marked){
+      addLog(`✅ ${d.student.name} (${d.student.enrollment_no}) marked at ${d.time}`,'s');
+      toast(`✅ ${d.student.name} — Attendance Marked!`,'s');
+      refreshHeader(); loadSideTodayList();
+    } else {
+      addLog(`ℹ ${d.student.name} — already marked today`,'w');
+    }
+    setTimeout(()=>{body.className='cam-body';ov.className='result-ov';},3200);
+  } else {
+    body.className='cam-body fail';
+    document.getElementById('resBadge').className='result-badge fail';
+    document.getElementById('resBadge').textContent='❌ NOT RECOGNIZED';
+    document.getElementById('resName').textContent='';
+    document.getElementById('resDet').textContent=d.message||'No match found in database';
+    ov.className='result-ov show';
+    setTimeout(()=>{body.className='cam-body';ov.className='result-ov';},1800);
+  }
+}
+
+async function loadSideTodayList(){
+  const today=new Date().toISOString().split('T')[0];
+  try{
+    const rows=await(await fetch(`/api/attendance?date=${today}`)).json();
+    const el=document.getElementById('todayList');
+    document.getElementById('todayCountBadge').textContent=rows.length+' marked';
+    if(!rows.length){el.innerHTML='<div class="empty" style="padding:16px 0"><div class="ico" style="font-size:1.6rem">🎯</div><p style="font-size:0.75rem">None yet</p></div>';return;}
+    el.innerHTML=rows.map(r=>`
+      <div class="today-row">
+        <div class="av">${r.name[0]}</div>
+        <div class="av-info"><div class="av-name">${r.name}</div><div class="av-enr">${r.enrollment_no} · ${r.branch||''}</div></div>
+        <div class="time-chip">${r.time}</div>
+      </div>`).join('');
+  }catch{}
+}
+loadSideTodayList();
+setInterval(loadSideTodayList,12000);
+
+// ══════════════════════════════════════════════════════════════════
+// REGISTER
+// ══════════════════════════════════════════════════════════════════
+let regStream=null, captures=[];
+const MAX_CAP=10;
+
+(function buildGrid(){
+  const g=document.getElementById('capGrid');
+  for(let i=0;i<MAX_CAP;i++){
+    const d=document.createElement('div');
+    d.className='cap-slot';d.id='cs'+i;d.innerHTML=`<span>${i+1}</span>`;
+    g.appendChild(d);
+  }
+})();
+
+async function startRegCam(){
+  try{
+    regStream=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'}});
+    const v=document.getElementById('regVideo');
+    v.srcObject=regStream; await v.play();
+    document.getElementById('btnCapFace').disabled=false;
+    const btn=document.getElementById('btnRegCam');
+    btn.textContent='📷 Active'; btn.disabled=true;
+  }catch(e){toast('Camera: '+e.message,'e');}
+}
+
+function doCapture(){
+  if(captures.length>=MAX_CAP){toast('Max captures reached','i');return;}
+  const v=document.getElementById('regVideo');
+  const c=document.getElementById('regCanvas');
+  c.width=v.videoWidth||640; c.height=v.videoHeight||480;
+  c.getContext('2d').drawImage(v,0,0);
+  const b64=c.toDataURL('image/jpeg',0.9);
+  captures.push(b64);
+  const idx=captures.length-1;
+  const slot=document.getElementById('cs'+idx);
+  slot.innerHTML=`<img src="${b64}"/>`;
+  slot.classList.add('filled');
+  slot.style.boxShadow='0 0 10px var(--green)';
+  setTimeout(()=>slot.style.boxShadow='',400);
+  const pct=(captures.length/MAX_CAP)*100;
+  document.getElementById('pFill').style.width=pct+'%';
+  document.getElementById('capCountLbl').textContent=`${captures.length} / ${MAX_CAP} captured`;
+}
+
+function clearCaptures(){
+  captures=[];
+  for(let i=0;i<MAX_CAP;i++){
+    const s=document.getElementById('cs'+i);
+    s.innerHTML=`<span>${i+1}</span>`;s.classList.remove('filled');
+  }
+  document.getElementById('pFill').style.width='0%';
+  document.getElementById('capCountLbl').textContent='0 / 10 captured';
+}
+
+async function submitReg(){
+  const name=document.getElementById('rName').value.trim();
+  const enr=document.getElementById('rEnroll').value.trim();
+  const branch=document.getElementById('rBranch').value;
+  const sem=document.getElementById('rSem').value;
+  const section=document.getElementById('rSection').value.trim();
+  const subject=document.getElementById('rSubject').value.trim();
+  const res=document.getElementById('regResult');
+
+  if(!name||!enr){toast('Name and Enrollment No. required','e');return;}
+  if(captures.length<5){toast(`Need min 5 captures (you have ${captures.length})`,'e');return;}
+
+  const btn=document.getElementById('btnReg');
+  btn.disabled=true;
+  btn.innerHTML='<div class="spin"></div> Registering & Training…';
+  res.style.display='none';
+
+  try{
+    const r=await fetch('/api/register',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name,enrollment_no:enr,branch,semester:sem,section,subject,images:captures})
+    });
+    const d=await r.json();
+    res.style.display='block';
+    if(d.success){
+      res.className='reg-result ok'; res.textContent=d.message;
+      toast(name+' registered!','s');
+      ['rName','rEnroll','rSection','rSubject'].forEach(id=>document.getElementById(id).value='');
+      ['rBranch','rSem'].forEach(id=>document.getElementById(id).value='');
+      clearCaptures(); checkHealth();
+      document.getElementById('regBadgeCount').textContent='✓';
+      setTimeout(()=>document.getElementById('regBadgeCount').textContent='+',2000);
+    } else {
+      res.className='reg-result err'; res.textContent=d.message;
+      toast(d.message,'e');
+    }
+  }catch(e){
+    res.style.display='block';res.className='reg-result err';res.textContent='Server error: '+e.message;
+  }
+  btn.disabled=false; btn.innerHTML='✅ Register &amp; Train Model';
+}
+
+async function checkHealth(){
+  try{
+    const h=await(await fetch('/api/health')).json();
+    const ok=h.model_loaded;
+    const st=ok?'🟢 Loaded':'🔴 Not trained';
+    const col=ok?'var(--green)':'var(--red)';
+    ['sModelSt'].forEach(id=>{
+      const el=document.getElementById(id);
+      if(el){el.textContent=st;el.style.color=col;}
+    });
+    document.getElementById('sTrained').textContent=h.students_trained;
+    document.getElementById('sTotal').textContent=h.total_students;
+    document.getElementById('sThreshold').textContent=h.threshold;
+  }catch{}
+}
+
+async function retrain(){
+  toast('Retraining model…','i');
+  const r=await(await fetch('/api/retrain',{method:'POST'})).json();
+  toast(r.message,r.success?'s':'e');
+  const el=document.getElementById('retrainMsg');
+  if(el){el.style.display='block';el.className='reg-result '+(r.success?'ok':'err');el.textContent=r.message;}
+  checkHealth();
+}
+
+// ══════════════════════════════════════════════════════════════════
+// STUDENTS
+// ══════════════════════════════════════════════════════════════════
+let allStudents=[];
+async function loadStudents(){
+  const r=await(await fetch('/api/students')).json();
+  allStudents=r;
+  document.getElementById('stuCount').textContent=`${r.length} students`;
+  renderStudents(r);
+}
+function renderStudents(list){
+  const b=document.getElementById('stuBody');
+  if(!list.length){b.innerHTML='<tr><td colspan="9" class="empty" style="padding:40px;text-align:center">No students registered yet.</td></tr>';return;}
+  b.innerHTML=list.map((s,i)=>`<tr>
+    <td style="color:var(--muted)">${i+1}</td>
+    <td><span class="badge badge-gold">${s.enrollment_no}</span></td>
+    <td style="font-weight:600">${s.name}</td>
+    <td><span class="badge badge-blue">${s.branch||'—'}</span></td>
+    <td><span class="badge badge-green">${s.semester||'—'}</span></td>
+    <td><span class="badge badge-purple">${s.section||'—'}</span></td>
+    <td style="color:var(--muted);font-size:0.78rem">${s.subject||'—'}</td>
+    <td style="color:var(--muted);font-size:0.75rem">${(s.registered_at||'').split('T')[0]||s.registered_at||'—'}</td>
+    <td><button class="btn btn-red btn-sm" onclick="delStudent(${s.id},'${s.name.replace(/'/g,"\\'")}')">🗑 Remove</button></td>
+  </tr>`).join('');
+}
+function filterStudents(){
+  const q=document.getElementById('stuSearch').value.toLowerCase();
+  renderStudents(allStudents.filter(s=>s.name.toLowerCase().includes(q)||s.enrollment_no.toLowerCase().includes(q)));
+}
+async function delStudent(id,name){
+  if(!confirm(`Remove ${name} and their attendance records?\nThis cannot be undone.`))return;
+  const d=await(await fetch(`/api/students/${id}`,{method:'DELETE'})).json();
+  toast(d.message,d.success?'s':'e');
+  if(d.success)loadStudents();
+}
+
+// ══════════════════════════════════════════════════════════════════
+// ATTENDANCE
+// ══════════════════════════════════════════════════════════════════
+function initAttDate(){
+  const inp=document.getElementById('attDate');
+  if(!inp.value)inp.value=new Date().toISOString().split('T')[0];
+  // Populate section filter from students
+  loadSectionFilter();
+}
+async function loadSectionFilter(){
+  try{
+    const r=await(await fetch('/api/students')).json();
+    const sections=[...new Set(r.map(s=>s.section).filter(Boolean))].sort();
+    const sel=document.getElementById('attSection');
+    const cur=sel.value;
+    sel.innerHTML='<option value="">All Sections</option>'+sections.map(s=>`<option value="${s}" ${s===cur?'selected':''}>${s}</option>`).join('');
+  }catch{}
+}
+async function loadAttendance(){
+  const date=document.getElementById('attDate').value||new Date().toISOString().split('T')[0];
+  const section=document.getElementById('attSection').value;
+  document.getElementById('attDateLbl').textContent=`Date: ${date}${section?' · Section '+section:''}`;
+  document.getElementById('attSubInfo').textContent=`Showing records for ${date}`;
+
+  try{
+    const stats=await(await fetch('/api/attendance/stats')).json();
+    document.getElementById('aTotal').textContent=stats.total_students;
+    document.getElementById('aPresent').textContent=stats.present_today;
+    document.getElementById('aAbsent').textContent=stats.absent_today;
+
+    let url=`/api/attendance?date=${date}`;
+    if(section)url+=`&section=${section}`;
+    const rows=await(await fetch(url)).json();
+    document.getElementById('attCount').textContent=`${rows.length} record${rows.length!==1?'s':''}`;
+    const b=document.getElementById('attBody');
+    if(!rows.length){b.innerHTML=`<tr><td colspan="10" style="text-align:center;padding:40px;color:var(--muted)">No records for ${date}${section?' in section '+section:''}</td></tr>`;return;}
+    b.innerHTML=rows.map((r,i)=>`<tr>
+      <td style="color:var(--muted)">${i+1}</td>
+      <td><span class="badge badge-gold">${r.enrollment_no}</span></td>
+      <td style="font-weight:600">${r.name}</td>
+      <td><span class="badge badge-blue">${r.branch||'—'}</span></td>
+      <td><span class="badge badge-green">${r.semester||'—'}</span></td>
+      <td><span class="badge badge-purple">${r.section||'—'}</span></td>
+      <td style="color:var(--muted);font-size:0.78rem">${r.subject||'—'}</td>
+      <td style="color:var(--muted)">${r.date}</td>
+      <td style="font-family:'JetBrains Mono',monospace;color:var(--green)">${r.time}</td>
+      <td><span class="badge badge-green">✓ ${r.status}</span></td>
+    </tr>`).join('');
+  }catch(e){console.error(e);}
+}
+function exportAtt(){
+  const date=document.getElementById('attDate').value||new Date().toISOString().split('T')[0];
+  const sec=document.getElementById('attSection').value;
+  let url=`/api/attendance/export?date=${date}`;
+  if(sec)url+=`&section=${sec}`;
+  window.open(url,'_blank');
+}
+function showRangeModal(){
+  const today=new Date().toISOString().split('T')[0];
+  const m=document.getElementById('rangeModal');
+  document.getElementById('rangeFrom').value=today;
+  document.getElementById('rangeTo').value=today;
+  m.style.display='flex';
+}
+function hideRangeModal(){ document.getElementById('rangeModal').style.display='none'; }
+function doRangeExport(){
+  const from=document.getElementById('rangeFrom').value;
+  const to=document.getElementById('rangeTo').value;
+  const sec=document.getElementById('attSection').value;
+  if(!from||!to){toast('Select both dates','e');return;}
+  if(from>to){toast('From date must be before To date','e');return;}
+  let url=`/api/attendance/export/range?from=${from}&to=${to}`;
+  if(sec)url+=`&section=${sec}`;
+  window.open(url,'_blank');
+  hideRangeModal();
+}
+
+// ══════════════════════════════════════════════════════════════════
+// SETTINGS
+// ══════════════════════════════════════════════════════════════════
+async function loadSettings(){
+  try{
+    const d=await(await fetch('/api/settings')).json();
+    document.getElementById('cfgUni').value=d.university_name||'';
+    document.getElementById('cfgDept').value=d.department||'';
+    document.getElementById('cfgSession').value=d.session||'';
+    document.getElementById('cfgThreshold').value=d.confidence_threshold||68;
+    document.getElementById('uniNameSide').textContent=d.university_name||'—';
+    const h=await(await fetch('/api/health')).json();
+    document.getElementById('stThreshold').textContent=h.threshold;
+    document.getElementById('stModel').textContent=h.model_loaded?'lbph_model.yml ✓':'Not trained';
+    document.getElementById('stTrained').textContent=h.students_trained;
+  }catch{}
+}
+async function saveSettings(){
+  const data={
+    university_name: document.getElementById('cfgUni').value,
+    department:      document.getElementById('cfgDept').value,
+    session:         document.getElementById('cfgSession').value,
+    confidence_threshold: document.getElementById('cfgThreshold').value||68,
+  };
+  try{
+    await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    toast('Settings saved!','s');
+    document.getElementById('uniNameSide').textContent=data.university_name||'—';
+    loadSettings();
+  }catch{toast('Failed to save','e');}
+}
+
+// ── Init ───────────────────────────────────────────────────────────
+loadDash(); loadTodayList();
+</script>
+</body>
+</html>

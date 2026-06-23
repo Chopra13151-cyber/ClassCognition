@@ -1,0 +1,6 @@
+﻿__pycache__/
+*.pyc
+class_cognition.db
+models/
+face_data/
+attendance_exports/
